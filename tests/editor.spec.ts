@@ -4,11 +4,16 @@ test("edit, switch, render and reopen", async ({ page }) => {
   const answer = page.getByRole("textbox", { name: "Your working" });
   await expect(page.locator(".prompt .katex-display")).toHaveCount(1);
   const text = "**Cost** $n$\n\n$$\nx^2\n$$";
+  await page.getByRole("region", { name: "Answer preview" }).dblclick();
+  await expect(answer).toBeFocused();
   await answer.fill(text);
   await page.getByRole("button", { name: "Q2", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(answer).toHaveValue("");
   await answer.fill("Second");
   await page.getByRole("button", { name: "Q1", exact: true }).click();
+  await page.getByRole("region", { name: "Answer preview" }).dblclick();
+  await expect(answer).toBeFocused();
   await expect(answer).toHaveValue(text);
   await page.getByText("Preview").click();
   await expect(page.locator(".answer strong")).toHaveText("Cost");
@@ -16,8 +21,10 @@ test("edit, switch, render and reopen", async ({ page }) => {
   await page.keyboard.press("Control+s");
   await expect(page.getByRole("status")).toHaveText(/^Saved .*:[0-9]{2}/);
   await page.reload();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(answer).toHaveValue(text);
   await page.getByRole("button", { name: "Q2", exact: true }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(answer).toHaveValue("Second");
 });
 test("narrow drawer, manual prompt, autosave and wide math", async ({
@@ -29,6 +36,7 @@ test("narrow drawer, manual prompt, autosave and wide math", async ({
   await page.getByRole("dialog").getByLabel("Add question").click();
   await page.getByLabel("Question prompt").fill("New prompt");
   await page.getByText("Done").click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page
     .getByLabel("Your working")
     .fill("$$\n" + "x+".repeat(100) + "1\n$$");
@@ -37,7 +45,6 @@ test("narrow drawer, manual prompt, autosave and wide math", async ({
   await page.getByLabel("Open questions").click();
   await page.getByRole("dialog").getByText("Q4").click();
   await expect(page.locator(".prompt").getByText("New prompt")).toBeVisible();
-  await page.getByText("Preview").click();
   await expect(page.locator(".answer .katex-display")).toBeVisible();
   for (const selector of ["body", "article"])
     expect(
@@ -59,6 +66,7 @@ test("invalid storage stays untouched", async ({ page }) => {
 test("failed save keeps the draft available for retry", async ({ page }) => {
   await page.goto("/");
   const answer = page.getByRole("textbox", { name: "Your working" });
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await answer.fill("Keep me");
   await page.evaluate(() => localStorage.setItem("cher.booklet.v1", "{"));
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -68,6 +76,7 @@ test("failed save keeps the draft available for retry", async ({ page }) => {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText(/^Saved .*:[0-9]{2}/);
   await page.reload();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(answer).toHaveValue("Keep me");
 });
 
@@ -81,6 +90,7 @@ test("correct a prompt, collapse, drag and reopen with the same answer", async (
   await page.getByLabel("Question prompt").fill("Corrected $x$");
   await question("Done").click();
   await expect(page.locator(".prompt .katex")).toHaveCount(1);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Your working").fill("Solution");
   await question("Hide sidebar").click();
   await expect(question("Q1")).toBeHidden();
@@ -92,6 +102,7 @@ test("correct a prompt, collapse, drag and reopen with the same answer", async (
   await page.reload();
   await question("Q3").click();
   await expect(page.locator(".prompt")).toContainText("Corrected");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Your working")).toHaveValue("Solution");
   await question("Q3").press("Alt+ArrowUp");
   await expect(question("Q2")).toHaveAttribute("aria-current", "page");
@@ -123,6 +134,13 @@ test("drop below the last row and back in a gap", async ({ page }) => {
   await page.goto("/");
   const rows = page.locator("aside .question-row");
   async function drag(from: number, to: number, offset: number) {
+    await expect
+      .poll(() =>
+        rows.evaluateAll((items) =>
+          items.every((row) => !row.getAnimations().length),
+        ),
+      )
+      .toBe(true);
     const start = await rows.nth(from).boundingBox();
     const end = await rows.nth(to).boundingBox();
     await page.mouse.move(start!.x + 20, start!.y + 24);
@@ -144,10 +162,12 @@ test("long answers grow the document in edit and preview modes", async ({
 }) => {
   await page.goto("/");
   const article = page.locator("article");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   const editor = page.getByLabel("Your working");
   await editor.fill(
     "A long paragraph with $n$.\n\n".repeat(80) + "Last paragraph",
   );
+  await editor.press("Control+Home");
   await editor.press("Control+End");
   await expect
     .poll(() => article.evaluate((el) => el.scrollTop))
@@ -210,6 +230,7 @@ test("autosave during continuous typing and preserve the save time on reload", a
   await page.goto("/");
   const answer = page.getByLabel("Your working");
   const time = page.locator("header time");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(answer).toBeVisible();
   await page.clock.pauseAt(
     new Date(await page.evaluate(() => Date.now() + 2000)),
@@ -221,6 +242,26 @@ test("autosave during continuous typing and preserve the save time on reload", a
   await expect(time).toBeVisible();
   const saved = await time.getAttribute("datetime");
   await page.reload();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(answer).toHaveValue("draft 12");
   await expect(time).toHaveAttribute("datetime", saved!);
+});
+
+test("dragging moves adjacent rows before releasing the pointer", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const rows = page.locator("aside .question-row");
+  const first = (await rows.first().boundingBox())!;
+  const second = rows.nth(1);
+  const next = (await second.boundingBox())!;
+  const x = first.x + 20;
+  await page.mouse.move(x, first.y + 24);
+  await page.mouse.down();
+  await page.mouse.move(x, next.y + 24, { steps: 6 });
+  await expect
+    .poll(async () => Math.round((await second.boundingBox())!.y))
+    .toBe(Math.round(first.y));
+  await page.mouse.up();
+  await expect(rows.nth(1)).toContainText("recurrence");
 });

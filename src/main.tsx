@@ -46,7 +46,7 @@ function Workspace({
   index: number;
   change: (patch: Partial<Question>) => void;
 }) {
-  const [preview, setPreview] = useState(false);
+  const [preview, setPreview] = useState(true);
   const [editPrompt, setEditPrompt] = useState(!q.promptMarkdown);
   return (
     <article>
@@ -106,13 +106,21 @@ function Workspace({
             className="answer"
             role="region"
             aria-label="Answer preview"
+            title="Double-click to edit"
+            onDoubleClick={() => setPreview(false)}
             tabIndex={0}
           >
-            <Rendered source={q.answerMarkdown || "Nothing to preview yet."} />
+            <Rendered
+              source={
+                q.answerMarkdown ||
+                "Double-click here or choose Edit to start writing."
+              }
+            />
           </div>
         ) : (
           <div className="answer-editor" data-value={q.answerMarkdown}>
             <textarea
+              autoFocus
               aria-label="Your working"
               placeholder="Start typing your solution here..."
               value={q.answerMarkdown}

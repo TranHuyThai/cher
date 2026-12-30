@@ -8,17 +8,15 @@
     sans-serif;
   color: #ededed;
   --gap: clamp(16px, 1.65vw, 26px);
-  --line: 1px solid #1b1b1b;
+  --surface: #1e1e1e;
+  background: var(--surface);
+  --line: 1px solid #353535;
 }
 #root {
-  margin: 16px 1.45vw 0;
-  border: 1px solid #292929;
-  border-bottom: 0;
-  border-radius: 26px 26px 0 0;
   padding: 0 var(--gap);
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 16px);
+  height: 100dvh;
 }
 header,
 .row,
@@ -28,7 +26,7 @@ button {
   align-items: center;
 }
 header {
-  min-height: clamp(76px, 11.6vh, 110px);
+  min-height: 68px;
   border-bottom: var(--line);
   gap: 14px;
 }
@@ -66,7 +64,7 @@ button {
   gap: 8px;
   background: none;
   border: none;
-  border-radius: 10px;
+  border-radius: 5px;
   min-width: 44px;
   min-height: 44px;
   color: #ccc;
@@ -78,7 +76,7 @@ button:disabled {
   color: #888;
 }
 button:hover:enabled {
-  background: #202020;
+  background: #363636;
   color: white;
 }
 :focus-visible {
@@ -90,9 +88,8 @@ button:hover:enabled {
 }
 main {
   display: grid;
-  grid-template-columns: clamp(145px, 12vw, 190px) minmax(0, 1fr);
-  gap: 2vw;
-  margin: clamp(16px, 3.4vh, 32px) 0 18px;
+  grid-template-columns: clamp(190px, 17vw, 260px) minmax(0, 1fr);
+  gap: 0;
   flex: 1;
   min-height: 0;
 }
@@ -101,8 +98,11 @@ article {
   overflow: auto;
   min-width: 0;
 }
+aside {
+  border-right: var(--line);
+}
 nav {
-  padding: 14px;
+  padding: 24px 12px 12px 0;
 }
 nav h2,
 .metadata {
@@ -122,9 +122,7 @@ nav .add button {
   background: #303030;
   color: #eee;
 
-  min-height: 2.65rem;
   font-weight: 500;
-  margin: 8px 0;
 }
 .add {
   border-top: var(--line);
@@ -135,8 +133,6 @@ nav .add button {
   padding-left: 4px;
 }
 article {
-  border: 1.5px solid #2b2b2b;
-  border-radius: 16px;
   padding: 1.5rem var(--gap) 0;
   overflow-wrap: anywhere;
   display: flex;
@@ -225,7 +221,7 @@ textarea,
   background: none;
   font: inherit;
   border: none;
-  border-radius: 10px;
+  border-radius: 5px;
   padding: 1rem;
   width: 100%;
   color: inherit;
@@ -271,7 +267,7 @@ dialog:not(.confirm) {
   height: 100dvh;
   max-height: none;
   width: min(78vw, 300px);
-  background: #090909;
+  background: var(--surface);
   border: var(--line);
   color: inherit;
 }
@@ -341,15 +337,33 @@ dialog::backdrop {
 .question-row {
   display: flex;
   align-items: center;
-  border-radius: 10px;
+  border-radius: 5px;
 }
 .question-row:hover,
 .question-row:focus-within {
-  background: #1a1a1a;
+  background: #292929;
 }
-.question-row[data-target] {
-  outline: 1px solid #aaa;
-  background: #393939;
+.question-slot {
+  --row-gap: 8px;
+  margin-bottom: var(--row-gap);
+}
+/* Keep hit targets stationary while the rows slide past the dragged item. */
+.question-row {
+  position: relative;
+  height: 56px;
+}
+.question-row[data-active] {
+  z-index: 1;
+  background: #404040;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .question-row[data-moving]:not([data-active]) {
+    transition: translate 165ms ease-out;
+  }
+}
+.answer {
+  flex: 1;
+  cursor: text;
 }
 .select-question {
   flex: 1;
@@ -386,7 +400,7 @@ dialog::backdrop {
 .confirm {
   border: 1px solid #444;
   border-radius: 16px;
-  background: #161616;
+  background: var(--surface);
   color: #eee;
   width: min(360px, 90vw);
   padding: 22px;
@@ -419,9 +433,7 @@ dialog::backdrop {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.question-row {
-  min-height: 54px;
-}
+
 [role="status"] time {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
