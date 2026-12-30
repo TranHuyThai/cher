@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "revision": 0,
+  "id": "cs-sample",
+  "title": "Computer science practice",
+  "questions": [
+    {
+      "id": "q1",
+      "label": "Q1",
+      "sourcePage": 1,
+      "promptMarkdown": "## Analyze the recurrence relation:\n\n$$\nT(n) = 2T(n/2) + n\n$$\n\nDetermine its asymptotic time complexity and justify your answer.",
+      "answerMarkdown": ""
+    },
+    {
+      "id": "q2",
+      "label": "Q2",
+      "sourcePage": 2,
+      "promptMarkdown": "## Binary search\n\nA sorted array contains $2^{10}$ distinct numbers. How many comparisons with the middle element are required in the worst case to find a number in the array?",
+      "answerMarkdown": ""
+    },
+    {
+      "id": "q3",
+      "label": "Q3",
+      "sourcePage": 3,
+      "promptMarkdown": "## Prove by induction\n\nShow that for every positive integer $n$,\n\n$$\n\\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}.\n$$\n\n1. Verify the base case.\n2. State your induction hypothesis.\n3. Prove the result for $n+1$.",
+      "answerMarkdown": ""
+    }
+  ]
+}

@@ -1,0 +1,282 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  font:
+    clamp(18px, 1.56vw, 24px)/1.5 "Inter Variable",
+    sans-serif;
+  color: #ededed;
+  --gap: clamp(16px, 1.65vw, 26px);
+  --line: 1px solid #1b1b1b;
+}
+#root {
+  margin: 16px 1.45vw 0;
+  border: 1px solid #292929;
+  border-bottom: 0;
+  border-radius: 26px 26px 0 0;
+  padding: 0 var(--gap);
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 16px);
+}
+header,
+.row,
+.metadata,
+button {
+  display: flex;
+  align-items: center;
+}
+header {
+  min-height: clamp(76px, 11.6vh, 110px);
+  border-bottom: var(--line);
+  gap: 14px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+.prompt h2 {
+  font-size: 1.34rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+svg {
+  width: 1em;
+  height: 1em;
+  min-width: 20px;
+  min-height: 20px;
+  stroke-width: 1.9;
+}
+[role="status"] {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: #aaa;
+}
+[role="alert"] {
+  color: #ffb5ac;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  padding: 10px;
+}
+button {
+  font: inherit;
+  gap: 8px;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  color: #ccc;
+  cursor: pointer;
+  justify-content: center;
+}
+button:disabled {
+  cursor: not-allowed;
+  color: #888;
+}
+button:hover:enabled {
+  background: #202020;
+  color: white;
+}
+:focus-visible {
+  outline: 2px solid #aaa;
+  outline-offset: -2px;
+}
+.mobile {
+  display: none;
+}
+main {
+  display: grid;
+  grid-template-columns: clamp(145px, 12vw, 190px) minmax(0, 1fr);
+  gap: 2vw;
+  margin: clamp(16px, 3.4vh, 32px) 0 18px;
+  flex: 1;
+  min-height: 0;
+}
+aside,
+article {
+  overflow: auto;
+  min-width: 0;
+}
+nav {
+  padding: 14px;
+}
+nav h2,
+.metadata {
+  font-size: 0.83rem;
+}
+nav h2 {
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+nav button {
+  justify-content: start;
+  width: 100%;
+  padding: 0;
+  min-height: max(44px, 2rem);
+}
+nav button[aria-current] {
+  background: #303030;
+  color: #eee;
+  padding-left: 16px;
+  min-height: 2.65rem;
+  font-weight: 500;
+  margin: 8px 0;
+}
+.add {
+  border-top: var(--line);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+.add button {
+  padding-left: 4px;
+}
+article {
+  border: 1.5px solid #2b2b2b;
+  border-radius: 16px;
+  padding: 1.5rem var(--gap) 0;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+}
+article > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+.metadata {
+  justify-content: space-between;
+  color: #ccc;
+  margin-bottom: 1.7rem;
+}
+.prompt {
+  padding-bottom: 1.65rem;
+  border-bottom: var(--line);
+}
+article p + p,
+article h2 + p {
+  margin-top: 1em;
+}
+.katex-display,
+pre {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
+}
+.prompt .katex-display {
+  font-size: 1.3em;
+  margin: 1.55em 0;
+}
+.katex:not(.katex-display *) {
+  display: inline-block;
+  max-width: 100%;
+  overflow: auto;
+  vertical-align: middle;
+}
+.working {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-top: 1.65rem;
+}
+.row {
+  margin-bottom: 1rem;
+}
+.row h2 {
+  margin-right: auto;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.row button {
+  font-size: max(15px, 0.76rem);
+}
+.row svg {
+  width: 1.25em;
+  height: 1.25em;
+}
+textarea,
+.answer {
+  background: none;
+  font: inherit;
+  border: none;
+  border-radius: 10px;
+  padding: 1rem;
+  width: 100%;
+  color: inherit;
+}
+textarea {
+  resize: vertical;
+  min-height: 7rem;
+  display: block;
+}
+.working textarea {
+  flex: 1;
+  min-height: 10rem;
+}
+textarea:focus {
+  outline: 1px solid #373737;
+}
+textarea::placeholder {
+  color: #aaa;
+  opacity: 1;
+}
+dialog {
+  margin: 0;
+  height: 100dvh;
+  max-height: none;
+  width: min(78vw, 300px);
+  background: #090909;
+  border: var(--line);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #000a;
+}
+@media (max-width: 900px) {
+  #root {
+    margin: 0;
+    border: 0;
+    height: 100dvh;
+    padding: 0 12px;
+  }
+  .mobile {
+    display: flex;
+  }
+  aside {
+    display: none;
+  }
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    min-height: 66px;
+    gap: 6px;
+  }
+  article {
+    padding: 20px 16px 0;
+  }
+  .working {
+    padding-top: 18px;
+  }
+  textarea,
+  .answer {
+    padding: 10px;
+  }
+}
+@media (max-width: 480px) {
+  .logo {
+    display: none;
+  }
+  .row button {
+    gap: 3px;
+    padding: 0 4px;
+  }
+  .row h2 {
+    font-size: 16px;
+  }
+  .prompt .katex-display {
+    font-size: 1.06em;
+  }
+}
