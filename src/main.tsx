@@ -96,7 +96,12 @@ function Workspace({
           </button>
         </div>
         {preview ? (
-          <div className="answer">
+          <div
+            className="answer"
+            role="region"
+            aria-label="Answer preview"
+            tabIndex={0}
+          >
             <Rendered source={q.answerMarkdown || "Nothing to preview yet."} />
           </div>
         ) : (
@@ -113,7 +118,8 @@ function Workspace({
 }
 
 function App({ initial }: { initial: Booklet }) {
-  const { book, update, save, status, error } = useBook(initial);
+  const { book, update, save, status, savedAt, error } = useBook(initial);
+  const lastSave = savedAt == null ? null : new Date(savedAt);
   const [index, select] = useState(0);
   const drawer = useRef<HTMLDialogElement>(null);
   const q = book.questions[index];
@@ -180,7 +186,20 @@ function App({ initial }: { initial: Booklet }) {
         </button>
         <BookOpen className="logo" />
         <h1>cher</h1>
-        <span role="status">{status}</span>
+        <span role="status">
+          {status}
+          {status === "Saved" &&
+            lastSave &&
+            Number.isFinite(lastSave.getTime()) && (
+              <time
+                dateTime={lastSave.toISOString()}
+                title={lastSave.toLocaleString()}
+              >
+                {" "}
+                {lastSave.toLocaleTimeString()}
+              </time>
+            )}
+        </span>
         <button title="Save" aria-label="Save" onClick={() => void save()}>
           <Save />
         </button>

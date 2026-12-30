@@ -7,6 +7,7 @@ export type Question = Omit<(typeof sample.questions)[number], "sourcePage"> & {
   sourcePage: number | null;
 };
 export type Booklet = Omit<typeof sample, "questions"> & {
+  savedAt?: number | null;
   questions: Question[];
 };
 
@@ -46,16 +47,20 @@ async function write(book: Booklet) {
 export function useBook(initial: Booklet) {
   const [book, render] = useState(initial);
   const [status, setStatus] = useState("Saved");
+  const [savedAt, setSavedAt] = useState(initial.savedAt);
   const [error, setError] = useState("");
   const latest = useRef(initial);
   const saved = useRef(initial);
   const revision = useRef(initial.revision);
   const timer = useRef<number>(undefined);
+  const deadline = useRef<number>(undefined);
   const pending = useRef<Promise<boolean> | null>(null);
 
   // Only one writer. If typing continues during a write, drain the newest snapshot next.
   function save(): Promise<boolean> {
     window.clearTimeout(timer.current);
+    window.clearTimeout(deadline.current);
+    deadline.current = undefined;
     if (pending.current) return pending.current;
     setStatus("Saving…");
     setError("");
@@ -63,13 +68,18 @@ export function useBook(initial: Booklet) {
       try {
         do {
           const snapshot = latest.current;
+          const timestamp = Date.now();
           revision.current = await write({
             ...snapshot,
+            savedAt: timestamp,
             revision: revision.current,
           });
           saved.current = snapshot;
+          setSavedAt(timestamp);
         } while (latest.current !== saved.current);
         window.clearTimeout(timer.current);
+        window.clearTimeout(deadline.current);
+        deadline.current = undefined;
         setStatus("Saved");
         return true;
       } catch (e) {
@@ -89,6 +99,8 @@ export function useBook(initial: Booklet) {
     setStatus("Unsaved");
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(save, 500);
+    // Continuous typing must not postpone autosave indefinitely.
+    deadline.current ??= window.setTimeout(save, 5000);
   }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -100,6 +112,10 @@ export function useBook(initial: Booklet) {
     function flush() {
       if (latest.current !== saved.current) void save();
     }
+    function onVisibilityChange() {
+      if (document.hidden) flush();
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("keydown", shortcut);
     window.addEventListener("pagehide", flush);
     const listener =
@@ -117,10 +133,11 @@ export function useBook(initial: Booklet) {
         setError("Close protection unavailable: " + String(e)),
       );
     return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("keydown", shortcut);
       window.removeEventListener("pagehide", flush);
       if (listener) void listener.then((remove) => remove());
     };
   }, []);
-  return { book, update, save, status, error };
+  return { book, update, save, status, savedAt, error };
 }

@@ -7,6 +7,7 @@ use tempfile::NamedTempFile;
 pub struct Booklet {
     schema_version: u32,
     revision: u32,
+    saved_at: Option<u64>,
     id: String,
     title: String,
     questions: Vec<Question>,
@@ -96,12 +97,15 @@ mod tests {
         let path = dir.path();
         let mut book = load(path).unwrap();
         let stale = load(path).unwrap();
+        assert_eq!(book.saved_at, None);
+        book.saved_at = Some(1700000000000);
         assert_eq!(book.questions.len(), 3);
         book.questions[1].answer_markdown = "**Answer** $x$".into();
         let json = serde_json::to_string(&book).unwrap();
         assert_eq!(book, serde_json::from_str::<Booklet>(&json).unwrap());
         save(path, book).unwrap();
         assert!(save(path, stale).is_err());
+        assert_eq!(load(path).unwrap().saved_at, Some(1700000000000));
         assert_eq!(
             load(path).unwrap().questions[1].answer_markdown,
             "**Answer** $x$"

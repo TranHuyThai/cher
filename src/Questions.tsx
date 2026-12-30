@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { GripVertical, Plus, Trash2 } from "lucide-react";
 import type { Question } from "./storage";
 
@@ -17,6 +17,25 @@ export function Questions({ questions, index, open, add, replace }: Props) {
   const startY = useRef<number | undefined>(undefined);
   const dragged = useRef(false);
 
+  // Include gaps between rows and a little space beyond the first and last.
+  function destination(e: PointerEvent<HTMLButtonElement>) {
+    const nav = e.currentTarget.closest("nav")!;
+    const bounds = nav.getBoundingClientRect();
+    if (e.clientX < bounds.left - 24 || e.clientX > bounds.right + 24) return;
+    const rows = Array.from(nav.querySelectorAll(".question-row"), (row) =>
+      row.getBoundingClientRect(),
+    );
+    if (
+      e.clientY < rows[0].top - 24 ||
+      e.clientY > rows[rows.length - 1].bottom + 24
+    )
+      return;
+    return rows.findIndex(
+      (row, i) =>
+        i === rows.length - 1 || e.clientY < (row.bottom + rows[i + 1].top) / 2,
+    );
+  }
+
   function move(from: number, to: number) {
     if (from === to || to < 0 || to >= questions.length) return;
     const next = questions.slice();
@@ -31,13 +50,15 @@ export function Questions({ questions, index, open, add, replace }: Props) {
         <div
           key={item.id}
           className="question-row"
-          data-position={i}
           data-target={target === i || undefined}
         >
           <button
             className="select-question"
             aria-current={i === index ? "page" : undefined}
-            title="Drag to reorder or use Alt + Up/Down"
+            aria-label={item.label}
+            title={
+              item.promptMarkdown + "\nDrag to reorder or use Alt + Up/Down"
+            }
             onClick={(e) => {
               if (!dragged.current || e.detail === 0) open(i);
             }}
@@ -62,13 +83,16 @@ export function Questions({ questions, index, open, add, replace }: Props) {
               if (!dragged.current && Math.abs(e.clientY - startY.current) < 5)
                 return;
               dragged.current = true;
-              const row = document
-                .elementFromPoint(e.clientX, e.clientY)
-                ?.closest<HTMLElement>("[data-position]");
-              setTarget(row ? Number(row.dataset.position) : undefined);
+              const scroller = e.currentTarget.closest("aside,dialog")!;
+              const rect = scroller.getBoundingClientRect();
+              if (e.clientY < rect.top + 32) scroller.scrollTop -= 12;
+              if (e.clientY > rect.bottom - 32) scroller.scrollTop += 12;
+              setTarget(destination(e));
             }}
-            onPointerUp={() => {
-              if (target !== undefined) move(i, target);
+            onPointerUp={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const to = destination(e);
+              if (dragged.current && to !== undefined) move(i, to);
               setTarget(undefined);
             }}
             onLostPointerCapture={() => {
@@ -77,7 +101,12 @@ export function Questions({ questions, index, open, add, replace }: Props) {
             }}
           >
             <GripVertical aria-hidden />
-            {item.label}
+            <span>
+              {item.label}
+              <small>
+                {item.promptMarkdown.replace(/^#+\s*/, "") || "Untitled"}
+              </small>
+            </span>
           </button>
           <button
             className="delete-question"

@@ -20,7 +20,7 @@ For frontend development alone use `npm run dev`. Browser mode uses localStorage
 ## How edits reach disk
 
 1. Start with `src/main.tsx`. The editor updates a question in the whole booklet, so navigating away keeps pending edits. Preview uses react-markdown, remark-math and rehype-katex.
-2. In `src/storage.ts`, the hook schedules a save after 500 ms of inactivity. The disk icon or Cmd/Ctrl+S saves immediately. Writes run one at a time. The window close handler waits for pending changes. Wait for **Saved** before quitting the process, rebuilding or reloading. Forced exits can lose pending edits.
+2. In `src/storage.ts`, the hook saves after 500 ms of inactivity, every five seconds during continuous edits, and when the tab is hidden. The header shows the last successful save in local time. Hover over it for the date. Older booklets gain a timestamp on their next save. The disk icon or Cmd/Ctrl+S saves immediately. Writes run one at a time. The window close handler waits for pending changes. Wait for **Saved** before quitting the process, rebuilding or reloading. Forced exits can lose pending edits.
 3. In `src-tauri/src/lib.rs`, Tauri deserializes the command payload into a Rust Booklet. Only Rust chooses the app-local data directory. The two commands return a booklet or a new revision on success and an error string on failure.
 4. In `src-tauri/src/booklet.rs`, serde maps camelCase JSON to Rust fields. First launch creates schema version 1 from `src/sample.json` only if the file is absent. Saves validate IDs and version, lock a sibling file, compare the revision, sync a temporary file and atomically replace the JSON. Invalid files block loading. Stale saves fail instead of overwriting a newer revision.
 
