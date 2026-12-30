@@ -5,6 +5,7 @@ import sample from "./sample.json";
 
 export type Question = Omit<(typeof sample.questions)[number], "sourcePage"> & {
   sourcePage: number | null;
+  promptHeight?: number | null;
 };
 export type Booklet = Omit<typeof sample, "questions"> & {
   savedAt?: number | null;

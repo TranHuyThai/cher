@@ -1,3 +1,4 @@
+import { ResizablePrompt } from "./ResizablePrompt";
 import { Questions } from "./Questions";
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -60,7 +61,7 @@ function Workspace({
           {editPrompt ? "Done" : <SquarePen />}
         </button>
       </div>
-      <section className="prompt" data-block={q.id + "-prompt"}>
+      <div data-block={q.id + "-prompt"}>
         {editPrompt ? (
           <textarea
             autoFocus
@@ -70,9 +71,14 @@ function Workspace({
             onChange={(e) => change({ promptMarkdown: e.target.value })}
           />
         ) : (
-          <Rendered source={q.promptMarkdown || "Untitled question"} />
+          <ResizablePrompt
+            height={q.promptHeight}
+            onResize={(promptHeight) => change({ promptHeight })}
+          >
+            <Rendered source={q.promptMarkdown || "Untitled question"} />
+          </ResizablePrompt>
         )}
-      </section>
+      </div>
       <section className="working" data-block={q.id + "-answer"}>
         <div className="row">
           <h2>Your working</h2>
@@ -105,12 +111,14 @@ function Workspace({
             <Rendered source={q.answerMarkdown || "Nothing to preview yet."} />
           </div>
         ) : (
-          <textarea
-            aria-label="Your working"
-            placeholder="Start typing your solution here..."
-            value={q.answerMarkdown}
-            onChange={(e) => change({ answerMarkdown: e.target.value })}
-          />
+          <div className="answer-editor" data-value={q.answerMarkdown}>
+            <textarea
+              aria-label="Your working"
+              placeholder="Start typing your solution here..."
+              value={q.answerMarkdown}
+              onChange={(e) => change({ answerMarkdown: e.target.value })}
+            />
+          </div>
         )}
       </section>
     </article>

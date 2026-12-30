@@ -19,6 +19,8 @@ struct Question {
     id: String,
     label: String,
     source_page: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    prompt_height: Option<u32>,
     prompt_markdown: String,
     answer_markdown: String,
 }
@@ -99,6 +101,7 @@ mod tests {
         let stale = load(path).unwrap();
         assert_eq!(book.saved_at, None);
         book.saved_at = Some(1700000000000);
+        book.questions[1].prompt_height = Some(0);
         assert_eq!(book.questions.len(), 3);
         book.questions[1].answer_markdown = "**Answer** $x$".into();
         let json = serde_json::to_string(&book).unwrap();
@@ -106,6 +109,7 @@ mod tests {
         save(path, book).unwrap();
         assert!(save(path, stale).is_err());
         assert_eq!(load(path).unwrap().saved_at, Some(1700000000000));
+        assert_eq!(load(path).unwrap().questions[1].prompt_height, Some(0));
         assert_eq!(
             load(path).unwrap().questions[1].answer_markdown,
             "**Answer** $x$"

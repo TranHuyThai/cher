@@ -139,19 +139,68 @@ test("drop below the last row and back in a gap", async ({ page }) => {
   await expect(page.getByText("Page 1")).toBeVisible();
 });
 
-test("long Markdown preview scrolls to the final paragraph", async ({
+test("long answers grow the document in edit and preview modes", async ({
   page,
 }) => {
   await page.goto("/");
-  await page
-    .getByLabel("Your working")
-    .fill("A long paragraph with $n$.\n\n".repeat(80) + "Last paragraph");
+  const article = page.locator("article");
+  const editor = page.getByLabel("Your working");
+  await editor.fill(
+    "A long paragraph with $n$.\n\n".repeat(80) + "Last paragraph",
+  );
+  await editor.press("Control+End");
+  await expect
+    .poll(() => article.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  expect(
+    await editor.evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(1);
   await page.getByText("Preview").click();
   const preview = page.getByRole("region", { name: "Answer preview" });
   await preview.focus();
   await preview.press("End");
   await expect(page.getByText("Last paragraph")).toBeInViewport();
-  expect(await preview.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(
+    await preview.evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBe(0);
+  expect(await article.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+});
+
+test("drag, scroll and remember the question height separately", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const divider = page.getByRole("separator", { name: "Question height" });
+  const prompt = page.locator(".prompt");
+  const initial = await prompt.evaluate((el) => el.clientHeight);
+  const box = (await divider.boundingBox())!;
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - initial + 70, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => prompt.evaluate((el) => el.clientHeight)).toBe(70);
+  await prompt.hover();
+  await page.mouse.wheel(0, 55);
+  await expect
+    .poll(() => prompt.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  expect(await page.locator("article").evaluate((el) => el.scrollTop)).toBe(0);
+  await page.getByRole("button", { name: "Q2", exact: true }).click();
+  await divider.press("Home");
+  await expect(prompt).toHaveCSS("max-height", "0px");
+  await page.getByRole("button", { name: "Q1", exact: true }).click();
+  await expect(prompt).toHaveCSS("max-height", "70px");
+  await expect(page.getByRole("status")).toContainText("Saved");
+  await page.reload();
+  await expect(prompt).toHaveCSS("max-height", "70px");
+  await divider.press("End");
+  await expect(prompt).toHaveCSS("max-height", "none");
+  await page.getByRole("button", { name: "Q2", exact: true }).click();
+  await expect(prompt).toHaveCSS("max-height", "0px");
+  await divider.press("Enter");
+  await expect(prompt).toHaveCSS("max-height", "none");
 });
 
 test("autosave during continuous typing and preserve the save time on reload", async ({
