@@ -1,0 +1,236 @@
+.editor-title {
+  font-size: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  min-width: 0;
+}
+.library {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  font-size: clamp(16px, 1.3vw, 20px);
+}
+.library aside {
+  flex: 0 0 clamp(245px, 24vw, 360px);
+  padding: 30px 16px 20px 0;
+  background: var(--surface);
+}
+.lib-row,
+.crumbs,
+.crumbs span {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.library button {
+  gap: 13px;
+}
+.library aside > button,
+.branch button:last-child,
+.entry button:first-child,
+.options button {
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  padding: 8px 12px;
+}
+.library aside > button {
+  margin-bottom: 8px;
+}
+.library [data-selected="true"] {
+  background: #303030;
+  border-radius: 6px;
+  color: white;
+}
+.lib-label {
+  justify-content: space-between;
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: #aaa;
+  margin-top: 28px;
+  padding: 20px 0 8px;
+  border-top: var(--line);
+}
+.library aside .lib-label {
+  padding-left: 10px;
+}
+.branch .branch {
+  margin-left: 15px;
+}
+.library .disclosure {
+  min-width: 28px;
+  width: 28px;
+  flex-shrink: 0;
+  padding: 0;
+}
+.disclosure svg {
+  transition: transform 0.15s;
+  min-width: 16px;
+}
+.disclosure[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.branch button span,
+.entry button span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.library .branch button:last-child {
+  padding-left: 0;
+}
+.lib-content {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: clamp(24px, 4vw, 72px) clamp(16px, 6vw, 110px);
+}
+.crumbs {
+  flex-wrap: wrap;
+  color: #888;
+  font-size: 0.87em;
+}
+.crumbs button {
+  color: #bbb;
+  padding: 0 8px;
+  overflow-wrap: anywhere;
+}
+.crumbs > button {
+  padding-left: 0;
+}
+.lib-title h2,
+.library-dialog h2 {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.lib-title h2 {
+  font-size: 1.85em;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+.lib-title button {
+  margin-left: 6px;
+}
+.folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin-top: 26px;
+}
+.entry {
+  min-height: 70px;
+  border-bottom: var(--line);
+}
+.folder-grid .entry {
+  border: var(--line);
+  border-radius: 9px;
+  background: #252525;
+  padding: 0 6px;
+}
+.entry button:first-child {
+  flex: 1;
+  margin-right: 12px;
+  min-height: 58px;
+}
+.entry time,
+.entry small {
+  color: #aaa;
+  font-size: 0.84em;
+}
+.entry small {
+  display: block;
+}
+.entry button:last-child {
+  margin-left: 12px;
+  color: #aaa;
+}
+.lib-content > .lib-label {
+  padding: 24px 56px 10px 12px;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-top: 10vh;
+  color: #aaa;
+}
+.empty svg {
+  width: 38px;
+  height: 38px;
+}
+.empty button {
+  font-size: 0.92em;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.library .library-dialog {
+  width: min(420px, 95vw);
+  overflow-wrap: anywhere;
+}
+.library-dialog form {
+  flex-direction: column;
+}
+.library-dialog form .lib-row {
+  justify-content: end;
+  gap: 12px;
+}
+.library-dialog input,
+.library-dialog select {
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  padding: 11px;
+  background: #151515;
+  border: 1px solid #555;
+  border-radius: 6px;
+  margin-top: 8px;
+}
+.library-dialog form button[type="button"] {
+  color: #ccc;
+}
+.library-dialog .primary,
+.library-dialog .danger {
+  background: #eee;
+  color: #222;
+  padding: 0 16px;
+}
+.library-dialog .danger {
+  background: #ffb0a9;
+}
+.options {
+  margin-top: 10px;
+}
+.lib-shade {
+  display: none;
+}
+@media (max-width: 800px) {
+  .library aside {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 3;
+    width: min(80%, 310px);
+  }
+  .lib-shade {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: #0009;
+  }
+  .lib-content {
+    padding: 16px 2px;
+  }
+  .lib-title h2 {
+    font-size: 1.5em;
+  }
+  .entry button:last-child {
+    margin-left: 0;
+  }
+  .lib-content > .lib-label {
+    padding-right: 44px;
+  }
+}

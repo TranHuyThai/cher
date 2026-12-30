@@ -9,7 +9,8 @@ import { BookOpen, Save, PanelLeft, SquarePen, Menu, X } from "lucide-react";
 import "@fontsource-variable/inter";
 import "katex/dist/katex.min.css";
 import "./style.css";
-import { load, useBook, type Booklet, type Question } from "./storage";
+import { Library } from "./Library";
+import { useBook, type Booklet, type Question } from "./storage";
 
 function Workspace({
   q,
@@ -57,8 +58,19 @@ function Workspace({
   );
 }
 
-function App({ initial }: { initial: Booklet }) {
-  const { book, update, save, status, savedAt, error } = useBook(initial);
+function Editor({
+  initial,
+  path,
+  back,
+}: {
+  initial: Booklet;
+  path: string;
+  back: () => void;
+}) {
+  const { book, update, save, flushChanges, status, savedAt, error } = useBook(
+    initial,
+    path,
+  );
   const lastSave = savedAt == null ? null : new Date(savedAt);
   const [index, select] = useState(0);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -124,8 +136,18 @@ function App({ initial }: { initial: Booklet }) {
         >
           <PanelLeft />
         </button>
-        <BookOpen className="logo" />
-        <h1>cher</h1>
+        <button
+          title="Back to Library"
+          aria-label="Back to Library"
+          onClick={async () => {
+            if (await flushChanges()) back();
+          }}
+        >
+          <BookOpen />
+        </button>
+        <h1 className="editor-title" title={book.title}>
+          {book.title}
+        </h1>
         <span role="status">
           {status}
           {status === "Saved" &&
@@ -178,18 +200,10 @@ function App({ initial }: { initial: Booklet }) {
   );
 }
 
-const root = createRoot(document.getElementById("root")!);
-function start() {
-  root.render(<p>Loading booklet…</p>);
-  load()
-    .then((initial) => root.render(<App initial={initial} />))
-    .catch((e) =>
-      root.render(
-        <div role="alert">
-          Could not load booklet. {String(e)}{" "}
-          <button onClick={start}>Retry</button>
-        </div>,
-      ),
-    );
-}
-start();
+createRoot(document.getElementById("root")!).render(
+  <Library
+    editor={(initial, path, back) => (
+      <Editor initial={initial} path={path} back={back} />
+    )}
+  />,
+);

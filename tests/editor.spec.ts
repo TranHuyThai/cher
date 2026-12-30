@@ -1,6 +1,9 @@
 import { test, expect } from "@playwright/test";
 test("edit, switch, render and reopen", async ({ page }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const answer = page.getByRole("textbox", { name: "Your working" });
   await expect(page.locator(".prompt .katex-display")).toHaveCount(1);
   const text = "**Cost** $n$\n\n$$\nx^2\n$$";
@@ -21,6 +24,9 @@ test("edit, switch, render and reopen", async ({ page }) => {
   await page.keyboard.press("Control+s");
   await expect(page.getByRole("status")).toHaveText(/^Saved .*:[0-9]{2}/);
   await page.reload();
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(answer).toHaveValue(text);
   await page.getByRole("button", { name: "Q2", exact: true }).click();
@@ -32,6 +38,9 @@ test("narrow drawer, manual prompt, autosave and wide math", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await page.getByLabel("Open questions").click();
   await page.getByRole("dialog").getByLabel("Add question").click();
   await page.getByLabel("Question prompt").fill("New prompt");
@@ -42,6 +51,9 @@ test("narrow drawer, manual prompt, autosave and wide math", async ({
     .fill("$$\n" + "x+".repeat(100) + "1\n$$");
   await expect(page.getByRole("status")).toHaveText(/^Saved .*:[0-9]{2}/);
   await page.reload();
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await page.getByLabel("Open questions").click();
   await page.getByRole("dialog").getByText("Q4").click();
   await expect(page.locator(".prompt").getByText("New prompt")).toBeVisible();
@@ -65,17 +77,29 @@ test("invalid storage stays untouched", async ({ page }) => {
 
 test("failed save keeps the draft available for retry", async ({ page }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const answer = page.getByRole("textbox", { name: "Your working" });
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await answer.fill("Keep me");
-  await page.evaluate(() => localStorage.setItem("cher.booklet.v1", "{"));
+  const original = await page.evaluate(() =>
+    localStorage.getItem("cher.library.v1")!,
+  );
+  await page.evaluate(() => localStorage.setItem("cher.library.v1", "{"));
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Save failed");
   await expect(answer).toHaveValue("Keep me");
-  await page.evaluate(() => localStorage.removeItem("cher.booklet.v1"));
+  await page.evaluate(
+    (value) => localStorage.setItem("cher.library.v1", value),
+    original,
+  );
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText(/^Saved .*:[0-9]{2}/);
   await page.reload();
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(answer).toHaveValue("Keep me");
 });
@@ -84,6 +108,9 @@ test("correct a prompt, collapse, drag and reopen with the same answer", async (
   page,
 }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const question = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await question("Edit question").click();
@@ -100,6 +127,9 @@ test("correct a prompt, collapse, drag and reopen with the same answer", async (
   await expect(page.getByText("Page 1", { exact: true })).toBeVisible();
   await expect(page.getByRole("status")).toHaveText(/^Saved .*:[0-9]{2}/);
   await page.reload();
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await question("Q3").click();
   await expect(page.locator(".prompt")).toContainText("Corrected");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
@@ -112,6 +142,9 @@ test("cancel and confirm deletion through to an empty booklet", async ({
   page,
 }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const first = page.getByRole("button", { name: "Q1", exact: true });
   async function remove() {
     await first.hover();
@@ -126,12 +159,18 @@ test("cancel and confirm deletion through to an empty booklet", async ({
   }
   await expect(page.getByRole("status")).toHaveText(/^Saved .*:[0-9]{2}/);
   await page.reload();
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await page.getByText("Add your first question").click();
   await expect(first).toHaveAttribute("aria-current", "page");
 });
 
 test("drop below the last row and back in a gap", async ({ page }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const rows = page.locator("aside .question-row");
   async function drag(from: number, to: number, offset: number) {
     await expect
@@ -161,6 +200,9 @@ test("long answers grow the document in edit and preview modes", async ({
   page,
 }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const article = page.locator("article");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const editor = page.getByLabel("Your working");
@@ -190,6 +232,9 @@ test("drag, scroll and remember the question height separately", async ({
   page,
 }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const divider = page.getByRole("separator", { name: "Question height" });
   const prompt = page.locator(".prompt");
   const initial = await prompt.evaluate((el) => el.clientHeight);
@@ -214,6 +259,9 @@ test("drag, scroll and remember the question height separately", async ({
   await expect(prompt).toHaveCSS("max-height", "70px");
   await expect(page.getByRole("status")).toContainText("Saved");
   await page.reload();
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await expect(prompt).toHaveCSS("max-height", "70px");
   await divider.press("End");
   await expect(prompt).toHaveCSS("max-height", "none");
@@ -228,6 +276,9 @@ test("autosave during continuous typing and preserve the save time on reload", a
 }) => {
   await page.clock.install();
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const answer = page.getByLabel("Your working");
   const time = page.locator("header time");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
@@ -242,6 +293,9 @@ test("autosave during continuous typing and preserve the save time on reload", a
   await expect(time).toBeVisible();
   const saved = await time.getAttribute("datetime");
   await page.reload();
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(answer).toHaveValue("draft 12");
   await expect(time).toHaveAttribute("datetime", saved!);
@@ -251,6 +305,9 @@ test("dragging moves adjacent rows before releasing the pointer", async ({
   page,
 }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const rows = page.locator("aside .question-row");
   const first = (await rows.first().boundingBox())!;
   const second = rows.nth(1);
@@ -270,6 +327,9 @@ test("working preview preserves single, leading, repeated and trailing lines", a
   page,
 }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const source = "\nFirst\nSecond\n\n\n\nThird\n\n";
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Your working").fill(source);
@@ -286,6 +346,9 @@ test("working preview preserves single, leading, repeated and trailing lines", a
   expect(measures.map(Math.round)).toEqual([1, 2, 3, 1, 2]);
   await expect(page.getByRole("status")).toContainText("Saved");
   await page.reload();
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Your working")).toHaveValue(source);
 });
@@ -294,6 +357,9 @@ test("answer spacing respects code, lists, math and ordinary question rendering"
   page,
 }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await page.getByRole("button", { name: "Edit question" }).click();
   await page.getByLabel("Question prompt").fill("one\ntwo\n\n\nthree");
   await page.getByText("Done").click();
@@ -347,6 +413,9 @@ test("working pages save separately, navigate and delete with confirmation", asy
   page,
 }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const preview = page.getByRole("region", { name: "Answer preview" });
@@ -363,6 +432,9 @@ test("working pages save separately, navigate and delete with confirmation", asy
   await expect(page.getByText("1 / 1")).toBeVisible();
   await expect(page.getByRole("status")).toContainText("Saved");
   await page.reload();
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await button("Next page").click();
   await expect(preview.locator("strong")).toHaveText("two");
   await expect(preview.locator(".katex")).toHaveCount(1);
@@ -375,12 +447,18 @@ test("working pages save separately, navigate and delete with confirmation", asy
   await expect(button("Delete page")).toBeDisabled();
   await expect(page.getByRole("status")).toContainText("Saved");
   await page.reload();
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await expect(preview.locator("strong")).toHaveText("two");
   await expect(button("Next page")).toBeDisabled();
 });
 
 test("sidebar drag, keyboard, reset and remembered width", async ({ page }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   const handle = page.getByRole("separator", {
     name: "Questions sidebar width",
   });
@@ -395,6 +473,9 @@ test("sidebar drag, keyboard, reset and remembered width", async ({ page }) => {
     .poll(async () => (await handle.boundingBox())?.x)
     .toBe(start.x + 90);
   await page.reload();
+  await page
+    .getByRole("button", { name: "Computer science practice", exact: true })
+    .click();
   await expect(handle).toBeVisible();
   expect((await handle.boundingBox())!.x).toBe(start.x + 90);
   await handle.press("ArrowLeft");

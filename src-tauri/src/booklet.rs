@@ -9,7 +9,7 @@ pub struct Booklet {
     revision: u32,
     saved_at: Option<u64>,
     id: String,
-    title: String,
+    pub(crate) title: String,
     questions: Vec<Question>,
 }
 
@@ -37,6 +37,16 @@ struct WorkingPage {
 }
 
 impl Booklet {
+    pub fn blank(title: String) -> Self {
+        Self {
+            schema_version: 1,
+            revision: 0,
+            saved_at: None,
+            id: uuid::Uuid::new_v4().to_string(),
+            title,
+            questions: vec![],
+        }
+    }
     fn validate(&self) -> Result<(), String> {
         if self.schema_version != 1 || self.id.trim().is_empty() {
             return Err("Unsupported booklet version or missing ID".into());
@@ -62,6 +72,12 @@ impl Booklet {
 }
 
 fn read(path: &Path) -> Result<Booklet, String> {
+    if !fs::symlink_metadata(path)
+        .map_err(|e| e.to_string())?
+        .is_file()
+    {
+        return Err("Expected a regular booklet file".into());
+    }
     let bytes = fs::read(path).map_err(|e| e.to_string())?;
     let book: Booklet = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
     book.validate()?;
@@ -76,8 +92,18 @@ fn stage(dir: &Path, book: &Booklet) -> std::io::Result<NamedTempFile> {
     Ok(file)
 }
 
+pub fn open(dir: &Path) -> Result<Booklet, String> {
+    read(&dir.join("booklet.json"))
+}
+pub fn create(dir: &Path, book: &Booklet) -> Result<(), String> {
+    book.validate()?;
+    stage(dir, book)
+        .map_err(|e| e.to_string())?
+        .persist_noclobber(dir.join("booklet.json"))
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
 pub fn load(dir: &Path) -> Result<Booklet, String> {
-    fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let path = dir.join("booklet.json");
     if !path.try_exists().map_err(|e| e.to_string())? {
         let sample: Booklet = serde_json::from_str(include_str!("../../src/sample.json"))
@@ -96,8 +122,6 @@ pub fn load(dir: &Path) -> Result<Booklet, String> {
 pub fn save(dir: &Path, mut book: Booklet) -> Result<u32, String> {
     book.validate()?;
     let path = dir.join("booklet.json");
-    let lock = fs::File::create(dir.join("save.lock")).map_err(|e| e.to_string())?;
-    lock.lock().map_err(|e| e.to_string())?;
     let current = read(&path)?;
     if current.id != book.id || current.revision != book.revision {
         return Err("Booklet changed elsewhere. Copy your edits before reopening.".into());

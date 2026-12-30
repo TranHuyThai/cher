@@ -1,4 +1,5 @@
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { write } from "./libraryStore";
+import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState } from "react";
 import sample from "./sample.json";
@@ -16,58 +17,7 @@ export type Booklet = Omit<typeof sample, "questions"> & {
 };
 
 const native = isTauri();
-const key = "cher.booklet.v1";
-function validPages(q: Question) {
-  const ids = new Set<string>();
-  const pages = q.extraPages ?? [];
-  if (!Array.isArray(pages)) return false;
-  for (const page of [
-    { id: q.firstPageId ?? q.id + "-answer", markdown: q.answerMarkdown },
-    ...pages,
-  ]) {
-    if (
-      typeof page?.id !== "string" ||
-      !page.id.trim() ||
-      ids.has(page.id) ||
-      typeof page.markdown !== "string"
-    )
-      return false;
-    ids.add(page.id);
-  }
-  return true;
-}
-function browserBook(): Booklet {
-  const raw = localStorage.getItem(key);
-  if (raw === null) return sample;
-  const book = JSON.parse(raw);
-  if (
-    book.schemaVersion !== 1 ||
-    !Number.isInteger(book.revision) ||
-    !Array.isArray(book.questions) ||
-    !book.questions.every(
-      (q: Question) =>
-        typeof q.id === "string" &&
-        typeof q.promptMarkdown === "string" &&
-        validPages(q),
-    )
-  )
-    throw Error("Invalid browser booklet");
-  return book;
-}
-export async function load(): Promise<Booklet> {
-  return native ? invoke<Booklet>("load_booklet") : browserBook();
-}
-
-async function write(book: Booklet) {
-  if (native) return invoke<number>("save_booklet", { book });
-  if (browserBook().revision !== book.revision)
-    throw Error("Changed in another tab. Copy your edits before reloading.");
-  const revision = book.revision + 1;
-  localStorage.setItem(key, JSON.stringify({ ...book, revision }));
-  return revision;
-}
-
-export function useBook(initial: Booklet) {
+export function useBook(initial: Booklet, path: string) {
   const [book, render] = useState(initial);
   const [status, setStatus] = useState("Saved");
   const [savedAt, setSavedAt] = useState(initial.savedAt);
@@ -92,7 +42,7 @@ export function useBook(initial: Booklet) {
         do {
           const snapshot = latest.current;
           const timestamp = Date.now();
-          revision.current = await write({
+          revision.current = await write(path, {
             ...snapshot,
             savedAt: timestamp,
             revision: revision.current,
@@ -162,5 +112,8 @@ export function useBook(initial: Booklet) {
       if (listener) void listener.then((remove) => remove());
     };
   }, []);
-  return { book, update, save, status, savedAt, error };
+  async function flushChanges() {
+    return pending.current ?? (latest.current === saved.current || save());
+  }
+  return { book, update, save, flushChanges, status, savedAt, error };
 }
