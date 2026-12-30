@@ -1,9 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { Questions } from "./Questions";
+import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import Markdown from "react-markdown";
 import math from "remark-math";
 import katex from "rehype-katex";
-import { BookOpen, Save, Plus, Type, Pencil, Eye, Menu, X } from "lucide-react";
+import {
+  BookOpen,
+  Save,
+  PanelLeft,
+  SquarePen,
+  Type,
+  Pencil,
+  Eye,
+  Menu,
+  X,
+} from "lucide-react";
 import "@fontsource-variable/inter";
 import "katex/dist/katex.min.css";
 import "./style.css";
@@ -40,13 +51,14 @@ function Workspace({
     <article>
       <div className="metadata">
         <span>QUESTION {index + 1}</span>
-        {q.sourcePage !== null ? (
-          <span>Page {q.sourcePage}</span>
-        ) : (
-          <button onClick={() => setEditPrompt(!editPrompt)}>
-            {editPrompt ? "Done" : "Edit question"}
-          </button>
-        )}
+        {q.sourcePage !== null && <span>Page {q.sourcePage}</span>}
+        <button
+          title={editPrompt ? "View question" : "Edit question"}
+          aria-label={editPrompt ? "Done" : "Edit question"}
+          onClick={() => setEditPrompt(!editPrompt)}
+        >
+          {editPrompt ? "Done" : <SquarePen />}
+        </button>
       </div>
       <section className="prompt" data-block={q.id + "-prompt"}>
         {editPrompt ? (
@@ -126,24 +138,26 @@ function App({ initial }: { initial: Booklet }) {
     });
     open(next);
   }
+  const [collapsed, setCollapsed] = useState(false);
+  function replace(items: Question[]) {
+    const questions = items.map((item, i) => ({
+      ...item,
+      label: "Q" + (i + 1),
+    }));
+    const active = questions.findIndex((item) => item.id === q?.id);
+    select(
+      active >= 0 ? active : Math.max(0, Math.min(index, questions.length - 1)),
+    );
+    update({ ...book, questions });
+  }
   const navigation = (
-    <nav aria-label="Questions">
-      <h2>Questions</h2>
-      {book.questions.map((item, i) => (
-        <button
-          key={item.id}
-          aria-current={i === index ? "page" : undefined}
-          onClick={() => open(i)}
-        >
-          {item.label}
-        </button>
-      ))}
-      <div className="add">
-        <button aria-label="Add question" title="Add question" onClick={add}>
-          <Plus />
-        </button>
-      </div>
-    </nav>
+    <Questions
+      questions={book.questions}
+      index={index}
+      open={open}
+      add={add}
+      replace={replace}
+    />
   );
   return (
     <>
@@ -155,6 +169,15 @@ function App({ initial }: { initial: Booklet }) {
         >
           <Menu />
         </button>
+        <button
+          className="sidebar-toggle"
+          aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Show sidebar" : "Hide sidebar"}
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          <PanelLeft />
+        </button>
         <BookOpen className="logo" />
         <h1>cher</h1>
         <span role="status">{status}</span>
@@ -163,7 +186,7 @@ function App({ initial }: { initial: Booklet }) {
         </button>
       </header>
       {error && <div role="alert">{error}</div>}
-      <main>
+      <main className={collapsed ? "collapsed" : ""}>
         <aside>{navigation}</aside>
         <dialog ref={drawer}>
           <button

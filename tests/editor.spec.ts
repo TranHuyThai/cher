@@ -5,10 +5,10 @@ test("edit, switch, render and reopen", async ({ page }) => {
   await expect(page.locator(".prompt .katex-display")).toHaveCount(1);
   const text = "**Cost** $n$\n\n$$\nx^2\n$$";
   await answer.fill(text);
-  await page.getByRole("button", { name: "Q2" }).click();
+  await page.getByRole("button", { name: "Q2", exact: true }).click();
   await expect(answer).toHaveValue("");
   await answer.fill("Second");
-  await page.getByRole("button", { name: "Q1" }).click();
+  await page.getByRole("button", { name: "Q1", exact: true }).click();
   await expect(answer).toHaveValue(text);
   await page.getByText("Preview").click();
   await expect(page.locator(".answer strong")).toHaveText("Cost");
@@ -17,7 +17,7 @@ test("edit, switch, render and reopen", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.reload();
   await expect(answer).toHaveValue(text);
-  await page.getByRole("button", { name: "Q2" }).click();
+  await page.getByRole("button", { name: "Q2", exact: true }).click();
   await expect(answer).toHaveValue("Second");
 });
 test("narrow drawer, manual prompt, autosave and wide math", async ({
@@ -69,4 +69,52 @@ test("failed save keeps the draft available for retry", async ({ page }) => {
   await expect(page.getByRole("status")).toHaveText("Saved");
   await page.reload();
   await expect(answer).toHaveValue("Keep me");
+});
+
+test("correct a prompt, collapse, drag and reopen with the same answer", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const question = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await question("Edit question").click();
+  await page.getByLabel("Question prompt").fill("Corrected $x$");
+  await question("Done").click();
+  await expect(page.locator(".prompt .katex")).toHaveCount(1);
+  await page.getByLabel("Your working").fill("Solution");
+  await question("Hide sidebar").click();
+  await expect(question("Q1")).toBeHidden();
+  await question("Show sidebar").click();
+  await question("Q1").dragTo(question("Q3"));
+  await expect(question("Q3")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("Page 1")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.reload();
+  await question("Q3").click();
+  await expect(page.locator(".prompt")).toContainText("Corrected");
+  await expect(page.getByLabel("Your working")).toHaveValue("Solution");
+  await question("Q3").press("Alt+ArrowUp");
+  await expect(question("Q2")).toHaveAttribute("aria-current", "page");
+});
+
+test("cancel and confirm deletion through to an empty booklet", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const first = page.getByRole("button", { name: "Q1", exact: true });
+  async function remove() {
+    await first.hover();
+    await page.getByRole("button", { name: "Delete Q1" }).click();
+  }
+  await remove();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("Page 1")).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    await remove();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+  }
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await page.reload();
+  await page.getByText("Add your first question").click();
+  await expect(first).toHaveAttribute("aria-current", "page");
 });

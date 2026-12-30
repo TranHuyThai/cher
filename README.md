@@ -1,6 +1,6 @@
 # cher
 
-A local-first study booklet for desktop. The three sample questions cover recurrences, binary search and induction. Use **+** to add a question, write a Markdown prompt and choose Done. Seed prompts are read-only. Each answer has an independent Markdown editor and Preview. Use `$n^2$` inline or put `$$` on lines above and below a display equation. Fonts and KaTeX ship locally. Raw HTML, remote images and link navigation are disabled.
+A local-first study booklet for desktop. The three sample questions cover recurrences, binary search and induction. Use **+** to add a question, write a Markdown prompt and choose Done. Use the pencil beside the page number to edit any prompt, then choose Done. Drag a question by its label or focus it and press Alt+Up or Alt+Down to reorder it. Hover or focus a row to reveal Delete. The sidebar button beside the book icon toggles the desktop list. Each answer has an independent Markdown editor and Preview. Use `$n^2$` inline or put `$$` on lines above and below a display equation. Fonts and KaTeX ship locally. Raw HTML, remote images and link navigation are disabled.
 
 ## Run
 
