@@ -88,7 +88,7 @@ button:hover:enabled {
 }
 main {
   display: grid;
-  grid-template-columns: clamp(190px, 17vw, 260px) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0;
   flex: 1;
   min-height: 0;
@@ -284,7 +284,7 @@ dialog::backdrop {
   .mobile {
     display: flex;
   }
-  aside {
+  .sidebar {
     display: none;
   }
   main {
@@ -331,7 +331,7 @@ dialog::backdrop {
 .collapsed {
   grid-template-columns: minmax(0, 1fr);
 }
-.collapsed aside {
+.collapsed .sidebar {
   display: none;
 }
 .question-row {
@@ -448,5 +448,86 @@ dialog::backdrop {
   }
   [role="status"] time {
     display: block;
+  }
+}
+
+.sidebar {
+  position: relative;
+  min-height: 0;
+}
+.sidebar aside {
+  height: 100%;
+}
+.sidebar-handle {
+  position: absolute;
+  right: -8px;
+  top: 0;
+  bottom: 0;
+  width: 17px;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  display: grid;
+  place-items: center;
+}
+.sidebar-handle::after {
+  content: "";
+  width: 4px;
+  height: 38px;
+  border-radius: 4px;
+  background: #777;
+  transition:
+    background 0.14s,
+    height 0.14s,
+    width 0.14s;
+}
+.sidebar-handle:is(:hover, :focus-visible, :active)::after {
+  background: #ccc;
+  height: 58px;
+  width: 6px;
+}
+.sidebar-handle:active::after {
+  background: white;
+  height: 70px;
+}
+.row {
+  flex-wrap: wrap;
+}
+.row h2 {
+  margin-right: 10px;
+}
+.page-controls {
+  display: flex;
+  align-items: center;
+  margin-right: auto;
+  color: #bbb;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.page-controls button svg {
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  min-height: 17px;
+}
+.page-controls button:disabled {
+  color: #666;
+}
+.page-controls button[aria-label="Delete page"]:enabled:hover {
+  color: #ffa3a3;
+}
+@media (max-width: 640px) {
+  .page-controls {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .row h2 {
+    margin-right: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-handle::after {
+    transition: none;
   }
 }

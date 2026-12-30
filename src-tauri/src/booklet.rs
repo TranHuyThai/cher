@@ -23,6 +23,17 @@ struct Question {
     prompt_height: Option<u32>,
     prompt_markdown: String,
     answer_markdown: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    first_page_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    extra_pages: Vec<WorkingPage>,
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct WorkingPage {
+    id: String,
+    markdown: String,
 }
 
 impl Booklet {
@@ -34,6 +45,16 @@ impl Booklet {
         for q in &self.questions {
             if q.id.trim().is_empty() || !ids.insert(&q.id) || q.source_page == Some(0) {
                 return Err("Invalid question ID or page".into());
+            }
+            let first = q
+                .first_page_id
+                .clone()
+                .unwrap_or_else(|| format!("{}-answer", q.id));
+            let mut pages = HashSet::new();
+            for id in std::iter::once(&first).chain(q.extra_pages.iter().map(|page| &page.id)) {
+                if id.trim().is_empty() || !pages.insert(id) {
+                    return Err("Invalid or duplicate working page ID".into());
+                }
             }
         }
         Ok(())
@@ -114,6 +135,25 @@ mod tests {
             load(path).unwrap().questions[1].answer_markdown,
             "**Answer** $x$"
         );
+    }
+
+    #[test]
+    fn extra_pages_round_trip_and_preserve_legacy_answer() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut book = load(dir.path()).unwrap();
+        let q = &mut book.questions[0];
+        assert!(q.extra_pages.is_empty());
+        q.answer_markdown = "original".into();
+        q.extra_pages.push(WorkingPage {
+            id: "part-b".into(),
+            markdown: "$x$".into(),
+        });
+        save(dir.path(), book).unwrap();
+        let mut reopened = load(dir.path()).unwrap();
+        assert_eq!(reopened.questions[0].answer_markdown, "original");
+        assert_eq!(reopened.questions[0].extra_pages[0].markdown, "$x$");
+        reopened.questions[0].first_page_id = Some("part-b".into());
+        assert!(save(dir.path(), reopened).is_err());
     }
 
     #[test]

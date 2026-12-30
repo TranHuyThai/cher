@@ -97,7 +97,7 @@ test("correct a prompt, collapse, drag and reopen with the same answer", async (
   await question("Show sidebar").click();
   await question("Q1").dragTo(question("Q3"));
   await expect(question("Q3")).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText("Page 1")).toBeVisible();
+  await expect(page.getByText("Page 1", { exact: true })).toBeVisible();
   await expect(page.getByRole("status")).toHaveText(/^Saved .*:[0-9]{2}/);
   await page.reload();
   await question("Q3").click();
@@ -119,7 +119,7 @@ test("cancel and confirm deletion through to an empty booklet", async ({
   }
   await remove();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByText("Page 1")).toBeVisible();
+  await expect(page.getByText("Page 1", { exact: true })).toBeVisible();
   for (let i = 0; i < 3; i++) {
     await remove();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
@@ -154,7 +154,7 @@ test("drop below the last row and back in a gap", async ({ page }) => {
   await expect(rows.last()).toContainText("recurrence");
   await drag(2, 1, 2);
   await expect(rows.nth(1)).toContainText("recurrence");
-  await expect(page.getByText("Page 1")).toBeVisible();
+  await expect(page.getByText("Page 1", { exact: true })).toBeVisible();
 });
 
 test("long answers grow the document in edit and preview modes", async ({
@@ -341,4 +341,73 @@ test("answer spacing respects code, lists, math and ordinary question rendering"
     /line one\n\nline two/,
   );
   await expect(page.locator(".answer br")).toHaveCount(0);
+});
+
+test("working pages save separately, navigate and delete with confirmation", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const preview = page.getByRole("region", { name: "Answer preview" });
+  await expect(button("Delete page")).toBeDisabled();
+  await button("Edit").click();
+  await page.getByLabel("Your working").fill("Original");
+  await button("Add page").click();
+  await expect(page.getByText("2 / 2")).toBeVisible();
+  await preview.dblclick();
+  await page.getByLabel("Your working").fill("Part **two** $x$");
+  await button("Previous page").click();
+  await expect(preview).toHaveText("Original");
+  await button("Q2").click();
+  await expect(page.getByText("1 / 1")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Saved");
+  await page.reload();
+  await button("Next page").click();
+  await expect(preview.locator("strong")).toHaveText("two");
+  await expect(preview.locator(".katex")).toHaveCount(1);
+  await button("Delete page").click();
+  await button("Cancel").click();
+  await expect(page.getByText("2 / 2")).toBeVisible();
+  await button("Previous page").click();
+  await button("Delete page").click();
+  await button("Delete").click();
+  await expect(button("Delete page")).toBeDisabled();
+  await expect(page.getByRole("status")).toContainText("Saved");
+  await page.reload();
+  await expect(preview.locator("strong")).toHaveText("two");
+  await expect(button("Next page")).toBeDisabled();
+});
+
+test("sidebar drag, keyboard, reset and remembered width", async ({ page }) => {
+  await page.goto("/");
+  const handle = page.getByRole("separator", {
+    name: "Questions sidebar width",
+  });
+  const start = (await handle.boundingBox())!;
+  const x = start.x + 8,
+    y = start.y + 100;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 90, y, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await handle.boundingBox())?.x)
+    .toBe(start.x + 90);
+  await page.reload();
+  await expect(handle).toBeVisible();
+  expect((await handle.boundingBox())!.x).toBe(start.x + 90);
+  await handle.press("ArrowLeft");
+  expect((await handle.boundingBox())!.x).toBe(start.x + 74);
+  await handle.dblclick();
+  expect((await handle.boundingBox())!.x).toBe(start.x);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(handle).toBeHidden();
+  await page.getByLabel("Add page").click();
+  await expect(page.getByText("2 / 2")).toBeVisible();
+  expect(
+    await page
+      .locator("article")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
 });

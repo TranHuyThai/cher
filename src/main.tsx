@@ -1,49 +1,15 @@
-import breaks from "remark-breaks";
-import { answerSpacing } from "./answerSpacing";
+import { Rendered } from "./Rendered";
+import { Sidebar } from "./Sidebar";
+import { WorkingPages } from "./WorkingPages";
 import { ResizablePrompt } from "./ResizablePrompt";
 import { Questions } from "./Questions";
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import Markdown from "react-markdown";
-import math from "remark-math";
-import katex from "rehype-katex";
-import {
-  BookOpen,
-  Save,
-  PanelLeft,
-  SquarePen,
-  Type,
-  Pencil,
-  Eye,
-  Menu,
-  X,
-} from "lucide-react";
+import { BookOpen, Save, PanelLeft, SquarePen, Menu, X } from "lucide-react";
 import "@fontsource-variable/inter";
 import "katex/dist/katex.min.css";
 import "./style.css";
 import { load, useBook, type Booklet, type Question } from "./storage";
-
-function Rendered({
-  source,
-  answer = false,
-}: {
-  source: string;
-  answer?: boolean;
-}) {
-  return (
-    <Markdown
-      skipHtml
-      remarkPlugins={answer ? [math, breaks, answerSpacing] : [math]}
-      rehypePlugins={[katex]}
-      components={{
-        img: ({ alt }) => <span>{alt}</span>,
-        a: ({ children }) => <span>{children}</span>,
-      }}
-    >
-      {source}
-    </Markdown>
-  );
-}
 
 function Workspace({
   q,
@@ -54,7 +20,6 @@ function Workspace({
   index: number;
   change: (patch: Partial<Question>) => void;
 }) {
-  const [preview, setPreview] = useState(true);
   const [editPrompt, setEditPrompt] = useState(!q.promptMarkdown);
   return (
     <article>
@@ -87,57 +52,7 @@ function Workspace({
           </ResizablePrompt>
         )}
       </div>
-      <section className="working" data-block={q.id + "-answer"}>
-        <div className="row">
-          <h2>Your working</h2>
-          <button onClick={() => setPreview(!preview)}>
-            {preview ? (
-              <>
-                <Type /> Edit
-              </>
-            ) : (
-              <>
-                <Eye /> Preview
-              </>
-            )}
-          </button>
-          <button
-            disabled
-            title="Handwriting coming later"
-            aria-label="Handwriting coming later"
-          >
-            <Pencil />
-          </button>
-        </div>
-        {preview ? (
-          <div
-            className="answer"
-            role="region"
-            aria-label="Answer preview"
-            title="Double-click to edit"
-            onDoubleClick={() => setPreview(false)}
-            tabIndex={0}
-          >
-            <Rendered
-              answer
-              source={
-                q.answerMarkdown ||
-                "Double-click here or choose Edit to start writing."
-              }
-            />
-          </div>
-        ) : (
-          <div className="answer-editor" data-value={q.answerMarkdown}>
-            <textarea
-              autoFocus
-              aria-label="Your working"
-              placeholder="Start typing your solution here..."
-              value={q.answerMarkdown}
-              onChange={(e) => change({ answerMarkdown: e.target.value })}
-            />
-          </div>
-        )}
-      </section>
+      <WorkingPages q={q} change={change} />
     </article>
   );
 }
@@ -231,7 +146,7 @@ function App({ initial }: { initial: Booklet }) {
       </header>
       {error && <div role="alert">{error}</div>}
       <main className={collapsed ? "collapsed" : ""}>
-        <aside>{navigation}</aside>
+        <Sidebar>{navigation}</Sidebar>
         <dialog ref={drawer}>
           <button
             aria-label="Close questions"

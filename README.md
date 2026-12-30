@@ -4,6 +4,10 @@ A local-first study booklet for desktop. The three sample questions cover recurr
 
 Drag the divider above **Your working** to change how much of the question is visible. Scroll inside a shortened prompt to read the rest. Double-click the divider to collapse or expand, or focus it and use Up, Down, Home, End or Enter. The booklet remembers each question’s height. Both the editor and preview grow with the answer, so scroll the document to read long solutions.
 
+Drag the right edge of the Questions sidebar to resize it. Double-click the handle to reset, or focus it and use Left, Right, Home, End or Enter. Width is stored locally on this device. Narrow screens use the drawer.
+
+Under **Your working**, use the arrows to move between pages for the current question. The counter gives your position. Add page appends a blank page and opens it in Preview. Delete page asks for confirmation and keeps at least one page. Existing answers open as the first page. The source page number above the question stays unchanged.
+
 ## Run
 
 Install Node.js 22.12+ with npm, current stable Rust through rustup (at least 1.89 for file locking), and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS. macOS needs Xcode Command Line Tools. Windows needs Visual Studio C++ Build Tools, the MSVC Rust toolchain and WebView2. Linux needs the WebKitGTK 4.1 development packages and a working graphical session.

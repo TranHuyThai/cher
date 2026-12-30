@@ -3,8 +3,11 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState } from "react";
 import sample from "./sample.json";
 
+export type WorkingPage = { id: string; markdown: string };
 export type Question = Omit<(typeof sample.questions)[number], "sourcePage"> & {
   sourcePage: number | null;
+  firstPageId?: string;
+  extraPages?: WorkingPage[];
   promptHeight?: number | null;
 };
 export type Booklet = Omit<typeof sample, "questions"> & {
@@ -14,6 +17,25 @@ export type Booklet = Omit<typeof sample, "questions"> & {
 
 const native = isTauri();
 const key = "cher.booklet.v1";
+function validPages(q: Question) {
+  const ids = new Set<string>();
+  const pages = q.extraPages ?? [];
+  if (!Array.isArray(pages)) return false;
+  for (const page of [
+    { id: q.firstPageId ?? q.id + "-answer", markdown: q.answerMarkdown },
+    ...pages,
+  ]) {
+    if (
+      typeof page?.id !== "string" ||
+      !page.id.trim() ||
+      ids.has(page.id) ||
+      typeof page.markdown !== "string"
+    )
+      return false;
+    ids.add(page.id);
+  }
+  return true;
+}
 function browserBook(): Booklet {
   const raw = localStorage.getItem(key);
   if (raw === null) return sample;
@@ -26,7 +48,7 @@ function browserBook(): Booklet {
       (q: Question) =>
         typeof q.id === "string" &&
         typeof q.promptMarkdown === "string" &&
-        typeof q.answerMarkdown === "string",
+        validPages(q),
     )
   )
     throw Error("Invalid browser booklet");
