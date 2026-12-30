@@ -265,3 +265,80 @@ test("dragging moves adjacent rows before releasing the pointer", async ({
   await page.mouse.up();
   await expect(rows.nth(1)).toContainText("recurrence");
 });
+
+test("working preview preserves single, leading, repeated and trailing lines", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const source = "\nFirst\nSecond\n\n\n\nThird\n\n";
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByLabel("Your working").fill(source);
+  await page.getByText("Preview").click();
+  const preview = page.locator(".answer");
+  await expect(preview.locator("br")).toHaveCount(1);
+  const measures = await preview.evaluate((el) => {
+    const line = parseFloat(getComputedStyle(el).lineHeight);
+    return Array.from(
+      el.children,
+      (child) => child.getBoundingClientRect().height / line,
+    );
+  });
+  expect(measures.map(Math.round)).toEqual([1, 2, 3, 1, 2]);
+  await expect(page.getByRole("status")).toContainText("Saved");
+  await page.reload();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.getByLabel("Your working")).toHaveValue(source);
+});
+
+test("answer spacing respects code, lists, math and ordinary question rendering", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Edit question" }).click();
+  await page.getByLabel("Question prompt").fill("one\ntwo\n\n\nthree");
+  await page.getByText("Done").click();
+  await expect(
+    page.locator(".prompt br, .prompt [aria-hidden=true]"),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const source = [
+    "### Step 1",
+    "",
+    "$$",
+    "x^2 +",
+    "y^2",
+    "$$",
+    "",
+    "",
+    "",
+    "1. First",
+    "",
+    "",
+    "2. Second",
+    "",
+    "~~~",
+    "line one",
+    "",
+    "line two",
+    "~~~",
+  ].join("\n");
+  await page.getByLabel("Your working").fill(source);
+  await page.getByText("Preview").click();
+  await expect(page.locator(".answer .katex-display")).toHaveCount(1);
+  const items = page.locator(".answer ol li");
+  await expect(items).toHaveCount(2);
+  expect(
+    await items
+      .last()
+      .evaluate((el) =>
+        Math.round(
+          parseFloat(getComputedStyle(el).marginTop) /
+            parseFloat(getComputedStyle(el).lineHeight),
+        ),
+      ),
+  ).toBe(2);
+  await expect(page.locator(".answer pre code")).toHaveText(
+    /line one\n\nline two/,
+  );
+  await expect(page.locator(".answer br")).toHaveCount(0);
+});

@@ -175,8 +175,8 @@ article > * {
 .divider:active::after {
   background: #ddd;
 }
-article p + p,
-article h2 + p {
+.prompt p + p,
+.prompt h2 + p {
   margin-top: 1em;
 }
 .katex-display,
@@ -360,6 +360,10 @@ dialog::backdrop {
   .question-row[data-moving]:not([data-active]) {
     transition: translate 165ms ease-out;
   }
+}
+.answer > *,
+.answer .katex-display {
+  margin-block: 0;
 }
 .answer {
   flex: 1;

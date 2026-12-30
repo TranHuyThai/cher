@@ -1,3 +1,5 @@
+import breaks from "remark-breaks";
+import { answerSpacing } from "./answerSpacing";
 import { ResizablePrompt } from "./ResizablePrompt";
 import { Questions } from "./Questions";
 import { useRef, useState } from "react";
@@ -21,11 +23,17 @@ import "katex/dist/katex.min.css";
 import "./style.css";
 import { load, useBook, type Booklet, type Question } from "./storage";
 
-function Rendered({ source }: { source: string }) {
+function Rendered({
+  source,
+  answer = false,
+}: {
+  source: string;
+  answer?: boolean;
+}) {
   return (
     <Markdown
       skipHtml
-      remarkPlugins={[math]}
+      remarkPlugins={answer ? [math, breaks, answerSpacing] : [math]}
       rehypePlugins={[katex]}
       components={{
         img: ({ alt }) => <span>{alt}</span>,
@@ -111,6 +119,7 @@ function Workspace({
             tabIndex={0}
           >
             <Rendered
+              answer
               source={
                 q.answerMarkdown ||
                 "Double-click here or choose Edit to start writing."
