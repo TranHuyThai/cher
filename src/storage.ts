@@ -1,0 +1,126 @@
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useEffect, useRef, useState } from "react";
+import sample from "./sample.json";
+
+export type Question = Omit<(typeof sample.questions)[number], "sourcePage"> & {
+  sourcePage: number | null;
+};
+export type Booklet = Omit<typeof sample, "questions"> & {
+  questions: Question[];
+};
+
+const native = isTauri();
+const key = "cher.booklet.v1";
+function browserBook(): Booklet {
+  const raw = localStorage.getItem(key);
+  if (raw === null) return sample;
+  const book = JSON.parse(raw);
+  if (
+    book.schemaVersion !== 1 ||
+    !Number.isInteger(book.revision) ||
+    !Array.isArray(book.questions) ||
+    !book.questions.every(
+      (q: Question) =>
+        typeof q.id === "string" &&
+        typeof q.promptMarkdown === "string" &&
+        typeof q.answerMarkdown === "string",
+    )
+  )
+    throw Error("Invalid browser booklet");
+  return book;
+}
+export async function load(): Promise<Booklet> {
+  return native ? invoke<Booklet>("load_booklet") : browserBook();
+}
+
+async function write(book: Booklet) {
+  if (native) return invoke<number>("save_booklet", { book });
+  if (browserBook().revision !== book.revision)
+    throw Error("Changed in another tab. Copy your edits before reloading.");
+  const revision = book.revision + 1;
+  localStorage.setItem(key, JSON.stringify({ ...book, revision }));
+  return revision;
+}
+
+export function useBook(initial: Booklet) {
+  const [book, render] = useState(initial);
+  const [status, setStatus] = useState("Saved");
+  const [error, setError] = useState("");
+  const latest = useRef(initial);
+  const saved = useRef(initial);
+  const revision = useRef(initial.revision);
+  const timer = useRef<number>(undefined);
+  const pending = useRef<Promise<boolean> | null>(null);
+
+  // Only one writer. If typing continues during a write, drain the newest snapshot next.
+  function save(): Promise<boolean> {
+    window.clearTimeout(timer.current);
+    if (pending.current) return pending.current;
+    setStatus("Saving…");
+    setError("");
+    async function drain() {
+      try {
+        do {
+          const snapshot = latest.current;
+          revision.current = await write({
+            ...snapshot,
+            revision: revision.current,
+          });
+          saved.current = snapshot;
+        } while (latest.current !== saved.current);
+        window.clearTimeout(timer.current);
+        setStatus("Saved");
+        return true;
+      } catch (e) {
+        setStatus("Save failed");
+        setError(String(e));
+        return false;
+      } finally {
+        pending.current = null;
+      }
+    }
+    pending.current = drain();
+    return pending.current;
+  }
+  function update(next: Booklet) {
+    latest.current = next;
+    render(next);
+    setStatus("Unsaved");
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(save, 500);
+  }
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void save();
+      }
+    }
+    function flush() {
+      if (latest.current !== saved.current) void save();
+    }
+    window.addEventListener("keydown", shortcut);
+    window.addEventListener("pagehide", flush);
+    const listener =
+      native &&
+      getCurrentWindow().onCloseRequested(async (event) => {
+        event.preventDefault();
+        if (
+          (latest.current === saved.current && !pending.current) ||
+          (await save())
+        )
+          await getCurrentWindow().destroy();
+      });
+    listener &&
+      listener.catch((e) =>
+        setError("Close protection unavailable: " + String(e)),
+      );
+    return () => {
+      window.removeEventListener("keydown", shortcut);
+      window.removeEventListener("pagehide", flush);
+      if (listener) void listener.then((remove) => remove());
+    };
+  }, []);
+  return { book, update, save, status, error };
+}

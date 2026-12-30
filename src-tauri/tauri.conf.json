@@ -1,0 +1,32 @@
+{
+  "productName": "cher",
+  "version": "0.1.0",
+  "identifier": "com.tranhuythai.cher",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "cher",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 360,
+        "minHeight": 460
+      }
+    ],
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "main-window",
+          "windows": ["main"],
+          "permissions": ["core:event:default", "core:window:allow-destroy"]
+        }
+      ],
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
+    }
+  }
+}
