@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactNode,
+} from "react";
 import {
   BookOpen,
   ChevronRight,
@@ -227,11 +233,25 @@ export function Library({
   const [current, setCurrent] = useState("");
   const [recent, setRecent] = useState(false);
   const opening = useRef(false);
+  const dragging = useRef<Entry | null>(null);
+  const [over, setOver] = useState<HTMLElement | null>(null);
+  const [moving, setMoving] = useState(false);
   const [opened, setOpened] = useState<{ book: Booklet; path: string }>();
   const [action, setAction] = useState<Action | null>(null);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState<string[]>([]);
   const [sidebar, setSidebar] = useState(() => window.innerWidth > 800);
+  const toggle = (
+    <button
+      aria-label="Toggle folders"
+      title={sidebar ? "Hide folders" : "Show folders"}
+      aria-expanded={sidebar}
+      onClick={() => setSidebar(!sidebar)}
+    >
+      <PanelLeft />
+    </button>
+  );
+
   async function refresh() {
     setError("");
     try {
@@ -248,6 +268,11 @@ export function Library({
   useEffect(() => {
     void refresh();
   }, []);
+  useEffect(() => {
+    if (!over) return;
+    over.classList.add("drop-target");
+    return () => over.classList.remove("drop-target");
+  }, [over]);
   if (opened)
     return editor(opened.book, opened.path, () => {
       setOpened(undefined);
@@ -296,6 +321,7 @@ export function Library({
           <div className="branch" key={f.path}>
             <div
               className="lib-row"
+              data-folder={f.path}
               data-selected={current === f.path && !recent}
             >
               {hasChildren ? (
@@ -337,10 +363,67 @@ export function Library({
       </button>
     );
   }
+  function endDrag() {
+    dragging.current = null;
+    setOver(null);
+  }
+  // Only accept a source from this Library. Never interpret external drop data as a path.
+  function destination(event: DragEvent) {
+    const target = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-folder]",
+    );
+    const parent = target?.dataset.folder;
+    const item = dragging.current;
+    if (
+      !item ||
+      parent === undefined ||
+      parentOf(item.path) === parent ||
+      inside(parent, item.path)
+    )
+      return null;
+    return target;
+  }
+  function dragOver(event: DragEvent) {
+    const target = destination(event);
+    setOver(target);
+    if (target) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+    }
+  }
+  async function drop(event: DragEvent) {
+    event.preventDefault();
+    const item = dragging.current;
+    const parent = destination(event)?.dataset.folder;
+    endDrag();
+    if (!item || parent === undefined || moving) return;
+    setMoving(true);
+    try {
+      await changeLibrary({ op: "move", path: item.path, parent });
+      await refresh();
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setMoving(false);
+    }
+  }
   function row(item: Entry) {
     return (
-      <div key={item.path} className="lib-row entry">
-        <button onClick={() => void open(item)}>
+      <div
+        key={item.path}
+        className="lib-row entry"
+        data-folder={item.folder ? item.path : undefined}
+      >
+        <button
+          draggable={!moving}
+          onDragStart={(event) => {
+            dragging.current = item;
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("application/x-cher-item", item.path);
+          }}
+          onDragEnd={endDrag}
+          onClick={() => void open(item)}
+        >
           {item.folder ? <Folder /> : <FileText />}
           <span>
             {item.name}
@@ -365,17 +448,19 @@ export function Library({
   return (
     <>
       <header>
-        <button
-          aria-label="Toggle folders"
-          aria-expanded={sidebar}
-          onClick={() => setSidebar(!sidebar)}
-        >
-          <PanelLeft />
-        </button>
         <BookOpen />
         <h1>cher</h1>
       </header>
-      <div className="library">
+      <div
+        className="library"
+        aria-busy={moving}
+        onDragOver={dragOver}
+        onDrop={drop}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+            setOver(null);
+        }}
+      >
         {sidebar && (
           <>
             <button
@@ -384,13 +469,17 @@ export function Library({
               onClick={() => setSidebar(false)}
             />
             <aside aria-label="Library folders">
-              <button
-                data-selected={!current && !recent}
-                onClick={() => visit("")}
-              >
-                <House />
-                Library
-              </button>
+              <div className="lib-row lib-home">
+                <button
+                  data-folder=""
+                  data-selected={!current && !recent}
+                  onClick={() => visit("")}
+                >
+                  <House />
+                  Library
+                </button>
+                {toggle}
+              </div>
               <button data-selected={recent} onClick={() => visit("", true)}>
                 <Clock3 />
                 Recently modified
@@ -422,11 +511,15 @@ export function Library({
           ) : (
             <>
               <div className="crumbs" aria-label="Breadcrumbs">
-                <button onClick={() => visit("")}>Library</button>
+                {!sidebar && toggle}
+                <button data-folder="" onClick={() => visit("")}>
+                  Library
+                </button>
                 {parts.map((part, i) => (
                   <span key={i}>
                     /
                     <button
+                      data-folder={parts.slice(0, i + 1).join("/")}
                       onClick={() => visit(parts.slice(0, i + 1).join("/"))}
                     >
                       {part}

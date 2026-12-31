@@ -234,3 +234,28 @@
     padding-right: 44px;
   }
 }
+.lib-home {
+  margin-bottom: 8px;
+  gap: 6px;
+}
+.lib-home button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  padding-left: 12px;
+}
+.library .drop-target,
+.library .drop-target button:hover:enabled {
+  background: #343d48;
+  color: #f3f8ff;
+}
+.library .drop-target {
+  box-shadow: inset 0 0 0 1px #95b9dc;
+  border-radius: 6px;
+}
+.entry button[draggable="true"] {
+  cursor: grab;
+  user-select: none;
+}
+.entry button[draggable="true"]:active {
+  cursor: grabbing;
+}

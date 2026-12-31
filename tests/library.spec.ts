@@ -82,3 +82,38 @@ test("legacy migration, duplicate names and narrow sidebar", async ({
     await page.evaluate(() => document.body.scrollWidth <= innerWidth),
   ).toBeTruthy();
 });
+
+test("drag booklets and folders into cards, the sidebar and breadcrumbs", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  const entry = (name: string) =>
+    page.locator(".entry").getByRole("button", { name, exact: true });
+  for (const name of ["Year", "Course"]) {
+    await btn("New folder").click();
+    await page.getByRole("textbox").fill(name);
+    await btn("Create").click();
+    await expect(entry(name)).toBeVisible();
+  }
+  await entry(sample.title).dragTo(entry("Course"));
+  await expect(entry(sample.title)).toHaveCount(0);
+  await entry("Course").dragTo(page.locator("aside").getByText("Year"));
+  await expect(entry("Course")).toHaveCount(0);
+  await page.reload();
+  await entry("Year").click();
+  await entry("Course").click();
+  await btn("Toggle folders").click();
+  await expect(page.locator("aside")).toBeHidden();
+  await entry(sample.title).dragTo(
+    page.locator(".crumbs").getByText("Library"),
+  );
+  await expect(entry(sample.title)).toHaveCount(0);
+  await page.locator(".crumbs").getByText("Library").click();
+  await entry(sample.title).click();
+  await expect(page.locator("header button").first()).toHaveAccessibleName(
+    "Back to Library",
+  );
+  await btn("Back to Library").click();
+  await expect(entry(sample.title)).toBeVisible();
+});

@@ -328,9 +328,18 @@ dialog::backdrop {
 .metadata button {
   margin-left: 6px;
 }
-.collapsed {
-  grid-template-columns: minmax(0, 1fr);
+.sidebar-toggle {
+  align-self: start;
+  margin-top: 14px;
 }
+.sidebar .sidebar-toggle {
+  float: right;
+  margin-right: 12px;
+}
+.sidebar nav h2 {
+  min-height: 34px;
+}
+
 .collapsed .sidebar {
   display: none;
 }

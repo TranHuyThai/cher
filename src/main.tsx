@@ -5,7 +5,7 @@ import { ResizablePrompt } from "./ResizablePrompt";
 import { Questions } from "./Questions";
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BookOpen, Save, PanelLeft, SquarePen, Menu, X } from "lucide-react";
+import { ArrowLeft, Save, PanelLeft, SquarePen, Menu, X } from "lucide-react";
 import "@fontsource-variable/inter";
 import "katex/dist/katex.min.css";
 import "./style.css";
@@ -108,6 +108,17 @@ function Editor({
     );
     update({ ...book, questions });
   }
+  const toggle = (
+    <button
+      className="sidebar-toggle"
+      aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
+      aria-expanded={!collapsed}
+      title={collapsed ? "Show sidebar" : "Hide sidebar"}
+      onClick={() => setCollapsed(!collapsed)}
+    >
+      <PanelLeft />
+    </button>
+  );
   const navigation = (
     <Questions
       questions={book.questions}
@@ -121,29 +132,20 @@ function Editor({
     <>
       <header>
         <button
-          className="mobile"
-          aria-label="Open questions"
-          onClick={() => drawer.current?.showModal()}
-        >
-          <Menu />
-        </button>
-        <button
-          className="sidebar-toggle"
-          aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
-          aria-expanded={!collapsed}
-          title={collapsed ? "Show sidebar" : "Hide sidebar"}
-          onClick={() => setCollapsed(!collapsed)}
-        >
-          <PanelLeft />
-        </button>
-        <button
           title="Back to Library"
           aria-label="Back to Library"
           onClick={async () => {
             if (await flushChanges()) back();
           }}
         >
-          <BookOpen />
+          <ArrowLeft />
+        </button>
+        <button
+          className="mobile"
+          aria-label="Open questions"
+          onClick={() => drawer.current?.showModal()}
+        >
+          <Menu />
         </button>
         <h1 className="editor-title" title={book.title}>
           {book.title}
@@ -168,7 +170,11 @@ function Editor({
       </header>
       {error && <div role="alert">{error}</div>}
       <main className={collapsed ? "collapsed" : ""}>
-        <Sidebar>{navigation}</Sidebar>
+        {collapsed && toggle}
+        <Sidebar>
+          {!collapsed && toggle}
+          {navigation}
+        </Sidebar>
         <dialog ref={drawer}>
           <button
             aria-label="Close questions"
